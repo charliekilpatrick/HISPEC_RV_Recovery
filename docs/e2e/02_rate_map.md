@@ -1,55 +1,64 @@
 # Rate map
 
 Paint the Doppler-shifted BT-Settl spectrum onto a native rate map, build a
-simulated fiber flat, derive the wavelength solution from a simulated LFC,
-box-extract, blaze-correct, and recover the RV with `StellarRVPrimitive`.
+fiber flat from that same extraction, derive the wavelength solution from a
+simulated LFC, box-extract, blaze-correct, and recover the RV with
+`StellarRVPrimitive`.
 
-The template, fiber, inject grid, and the two line lists are the same as the
-[native L2](01_native_l2.md) test. Both lists are fit on each extracted
-spectrum.
+The template, fiber, inject grid, original line list, and `StellarRVPrimitive`
+arguments are the same as the [native L2](01_native_l2.md) test. The ccfopt
+list is the smooth per-order correction in the [overview](../00_overview.md),
+measured on this path's RV = 0 spectrum. Each kept line is a tophat whose
+width is the local LFC Gaussian FWHM.
 
 ## Setup
 
-The science image is a native rate map (`prf_convolution`) of the shifted
-template. The fiber flat is the simulated whitelight flat from the Stage-1
-calibration (`fiberflat_mode` = `sim_hdf`). Blaze correction uses that flat.
+The science image is a native rate map (`prf_convolution`, blaze on) of the
+shifted template.
 
-The wavelength solution is not the geometric HDF WAVE. A simulated LFC is
-painted on fiber 1 and `ProcessLFCPipeline` fits `lfc_wavesol`. That product
-is the wavelength solution for the science extraction. This run has 3881
-comb lines and a WAVE array of 39 orders by 4096 pixels.
+`SpecExtract` reverses the spectral axis after the box sum
+(`reverse_spectral_axis` = true). The wavelength solution attached to that
+spectrum has to be in the same pixel order. `geometric_hdf_wavesol` flips the
+deposit-inverse grid so `WAVE[i]` is the wavelength of the extracted flux at
+pixel `i`. The simulated LFC is painted on fiber 1, extracted the same way,
+and `ProcessLFCPipeline` fits `lfc_wavesol` starting from that flipped grid.
+The fitted comb centroids land 0.022 px from the geometric pixel of the
+catalog line. The Chebyshev WAVE differs from the native L2 wavelength grid
+by a median of 16 m/s.
+
+The fiber flat is a 1000 K blackbody painted with the same PRF and blaze and
+extracted with the science traces and aperture (8 pixels). Blaze correction
+divides by that flat.
 
 ## Reduction
 
-1. Derive the LFC wavelength solution once.
-2. Paint the shifted template to a native rate map.
-3. Build Stage-1 traces and the simulated fiber flat. Reuse them for every injected RV.
+1. Derive the LFC wavelength solution and the Gaussian LSF once.
+2. Paint the RV = 0 template, build the flat, extract, and build the smooth
+   ccfopt mask on that spectrum.
+3. Paint each injected RV to a native rate map.
 4. Wrap the rate map as an L0. There is no ramp and no Stage 0.
-5. Box-extract (aperture 8 pixels) and blaze-correct with the fiber flat.
-6. Run `StellarRVPrimitive` twice, once per line list, with the same arguments as the native L2 test.
+5. Box-extract and blaze-correct with the flat from step 2.
+6. Run `StellarRVPrimitive` twice, once per line list.
 
 ## Recovery
 
-| Line list | Mean bias (m/s) | Std of Delta (m/s) |
-|-----------|----------------:|-------------------:|
-| Original | 3394 | 216 |
-| ccfopt | 2932 | 341 |
+| Line list | Mean bias (cm/s) | Std of Delta (cm/s) |
+|-----------|-----------------:|--------------------:|
+| Original | 2105.99 | 85.01 |
+| ccfopt | 0.76 | 40.95 |
 
-This is not the centimeter-per-second result in Bryson's L0 to Stage 1
-summary. His original list has mean -227 cm/s and scatter 30 cm/s. His list
-corrected on the extracted spectrum has mean -10.3 cm/s and scatter 9.4 cm/s.
-
-Here the ccfopt list, which was built on the native L2, does not remove the
-offset. Both lists sit near +3 km/s. The scatter of Delta is a few hundred
-meters per second.
-
-Two checks at RV = 0 separate the pieces. With the geometric HDF WAVE and an
-identity fiber flat, the bias is still +301 m/s (original) and +431 m/s
-(ccfopt). Replacing that WAVE with the LFC solution, or dividing by the
-simulated fiber flat, moves the bias by additional kilometers per second.
-The LFC centroids themselves miss the geometric wavelength of the assigned
-comb line by a median of 8 pixels, and the Chebyshev WAVE stored by
-`lfc_wavesol` does not pass through those centroids.
+The extracted wavelength labels are not the source of the original-list mean.
+On the geometric grid, which matches the native L2 wavelengths to
+2\times10^{-7} m/s, the same rate map with an identity flat still recovers an
+original-list bias of 2168.59 cm/s at RV = 0. The native spectrum on that
+grid recovers 108.72 cm/s. The rate map multiplies the template by the blaze
+and convolves it with the instrument PSF before the box sum. Extraction
+returns that broadened profile. Dividing by the matched flat changes the
+RV = 0 bias from 2168.59 cm/s to 1957.92 cm/s, so the blaze slope is a small
+piece of the offset. The rest is the PSF-convolved line shape. The ccfopt
+mask uses that LSF as the line width and a smooth wavelength zero point, so
+the Gaussian centroid is fit to a profile with the extracted line's width
+and the correction does not follow one pixel phase.
 
 ![Rate-map residual for both line lists](../../assets/plots/e2e_rate_map_rv.png)
 
@@ -59,4 +68,4 @@ comb line by a median of 8 pixels, and the Chebyshev WAVE stored by
 |-------|--------------------------|
 | LFC solution, fiber flat, both line lists | `hispecdrp/simulations/e2e_line_list_rv.py` |
 | LFC fit | `hispecdrp/simulations/rv_step_diagnostics.py` (`derive_lfc_wavesol`) |
-| Rate map, extraction, blaze | `hispecdrp/simulations/ideal_spectrum_rv.py` |
+| Flipped geometric WAVE, extraction, blaze | `hispecdrp/simulations/ideal_spectrum_rv.py` |
