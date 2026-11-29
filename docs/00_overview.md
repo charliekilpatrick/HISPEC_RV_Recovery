@@ -22,15 +22,17 @@ pipeline.
 One BT-Settl spectrum is Doppler-shifted, then recovered on three paths.
 Each path adds the next stage of the reduction and ends in `StellarRVPrimitive`.
 
+Each path is run twice on the same spectrum: once with the packaged
+depth-weighted delta line list, and once with the packaged ccfopt line list.
+
 | Test | What runs | Relevant code |
 |------|-----------|----------------|
-| Native L2 | Paint onto the L2 wavelength grid, then `StellarRVPrimitive` | `recover_rv_from_truth_l2` |
-| Rate map | Native rate map and fiber flat, box extraction, blaze correction, then `StellarRVPrimitive` | `recover_rv_from_rate_map` |
-| UTR | Noiseless ramp, pixel calibrations through Stages 0-2, then `StellarRVPrimitive` | `recover_rv_from_ramp` |
+| Native L2 | Paint onto the L2 wavelength grid, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
+| Rate map | Native rate map, simulated fiber flat, LFC wavelength solution, extraction, blaze, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
+| UTR | Noiseless ramp, pixel calibrations through Stages 0-2, same LFC solution and fiber flat, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
 
-The runners live in `hispecdrp/simulations/rv_step_diagnostics.py` and
-`hispecdrp/simulations/ideal_spectrum_rv.py`. The inject grid for these
-pages is $0, 10, \ldots, 50$ km/s.
+The runner is `hispecdrp/simulations/e2e_line_list_rv.py`. The inject grid
+for these pages is $0, 10, \ldots, 50$ km/s.
 
 ## Template / instrument defaults for the basic pages
 
