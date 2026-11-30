@@ -4,12 +4,11 @@ Put the same Doppler-shifted spectrum through a noiseless up-the-ramp
 exposure, apply pixel calibrations in Stages 0-2, and recover the RV with
 `StellarRVPrimitive`.
 
-The template, fiber, inject grid, original line list, and `StellarRVPrimitive`
+The template, fiber, inject grid, both line lists, and `StellarRVPrimitive`
 arguments are the same as the [native L2](01_native_l2.md) test. The LFC
-wavelength solution, the LSF, and the fiber flat are the same as the
-[rate map](02_rate_map.md) test. The ccfopt list is the same smooth
-LSF-width correction, measured on this path's RV = 0 spectrum. Poisson noise
-is off. The ramp has 10 reads.
+wavelength solution is the same pre-derived comb fit as the
+[rate map](02_rate_map.md) test. The fiber flat is an extracted
+1000 K blackbody. Poisson noise is off. The ramp has 10 reads.
 
 ## Setup
 
@@ -31,10 +30,10 @@ line list.
 
 ## Reduction
 
-1. Derive the LFC wavelength solution, the Gaussian LSF, and the fiber flat
-   once, as on the rate-map page.
-2. Build the RV = 0 ramp, run Stage 0, extract, and build the smooth ccfopt
-   mask on that spectrum.
+1. Derive the LFC wavelength solution once, as on the rate-map page, and
+   build the extracted blackbody fiber flat. The ccfopt list is the native
+   L2 list.
+2. Build the RV = 0 ramp and run Stage 0, to fix the Stage 1 calibrations.
 3. For each injected RV, build the ramp and run Stage 0 to an L0 rate image.
 4. Box-extract and blaze-correct with the calibrations from step 1.
 5. Run `StellarRVPrimitive` for the original list and for the ccfopt list.
@@ -44,14 +43,15 @@ solution and the fiber flat are kept.
 
 ## Recovery
 
-| Line list | Mean bias (cm/s) | Std of Delta (cm/s) |
+| Line list | $\mu$ (cm/s) | $\sigma$ (cm/s) |
 |-----------|-----------------:|--------------------:|
-| Original | 1789.44 | 1849.75 |
-| ccfopt | -145.41 | 8738.59 |
+| Original | 2281.35 | 499.85 |
+| ccfopt | 2052.00 | 367.12 |
 
-With the flat, dark, and nonlinearity closed, Stage 0 returns the painted
-rate. The remaining offset is the same PSF line shape as the rate-map path,
-and the ccfopt list is the same kind of smooth LSF-width correction.
+At inject = 0 the original-list bias is 1946.91 cm/s, close to the rate-map
+value of 1957.92 cm/s. Across the grid the scatter is larger than on the
+rate-map path. The ccfopt list is the native L2 line list, so its bias at
+inject = 0 is 2053.84 cm/s rather than zero.
 
 ![UTR residual for both line lists](../../assets/plots/e2e_utr_rv.png)
 

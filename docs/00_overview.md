@@ -23,16 +23,16 @@ One BT-Settl spectrum is Doppler-shifted, then recovered on three paths.
 Each path adds the next stage of the reduction and ends in `StellarRVPrimitive`.
 
 Each path is run twice on the same spectrum: once with the packaged
-depth-weighted delta line list, and once with a ccfopt line list built on
-the RV = 0 spectrum of that path. The ccfopt wavelengths are shifted by a
-smooth per-order polynomial of the measured line RVs. On the rate-map and
-UTR paths the mask lines are tophats as wide as the LFC Gaussian LSF.
+depth-weighted delta line list, and once with a ccfopt line list. The
+native L2 and UTR paths use the ccfopt list built on the native L2
+spectrum at inject = 0. The rate-map path uses a separate ccfopt list
+rezeroed on its own flux-calibrated spectrum at inject = 0.
 
 | Test | What runs | Relevant code |
 |------|-----------|----------------|
 | Native L2 | Paint onto the L2 wavelength grid, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
-| Rate map | Native rate map, simulated fiber flat, LFC wavelength solution, extraction, blaze, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
-| UTR | Closed noiseless ramp, pixel calibrations through Stages 0-2, same LFC solution and fiber flat, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
+| Rate map | Native rate map, LFC wavelength solution, unity fiber flat, flux calibrated to the native L2, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
+| UTR | Closed noiseless ramp, pixel calibrations through Stages 0-2, same LFC solution, extracted blackbody fiber flat, then `StellarRVPrimitive` | `e2e_line_list_rv.py` |
 
 The runner is `hispecdrp/simulations/e2e_line_list_rv.py`. These pages use
 the defaults below.
@@ -67,18 +67,16 @@ legal. Every finite line is kept.
 
 ## ccfopt line list
 
-The seed is the packaged depth-weighted delta list. On the RV = 0 spectrum,
-each seed line is matched to its own CCF. A straight line in wavelength is
-fit independently on each order, with a 4-sigma clip and equal line weights.
-One further constant, the fiber-average RV of that mask, is then removed.
-The mask wavelength is
+The seed is the packaged depth-weighted delta list. Each seed line is
+matched to its own CCF on the native L2 spectrum at inject = 0 and shifted
+by that line's RV,
 
-$$\lambda' = \lambda \left(1 + \frac{\mathrm{RV}_{\mathrm{smooth}}(\lambda)}{c}\right)$$
+$$\lambda' = \lambda \left(1 + \frac{\mathrm{RV}}{c}\right)$$
 
-The line's own RV is not the shift. A line whose RV misses the polynomial
-by more than 500 m/s is dropped. On the native L2 path the kept lines stay
-deltas, because that spectrum has no detector LSF. On the rate-map and UTR
-paths each kept line is a tophat whose width is the local LFC Gaussian FWHM.
+The shift is repeated until the line's CCF is at 0. Lines that do not reach
+that zero are dropped. The kept lines stay deltas. The native L2 and UTR
+paths read this file. The rate-map path reads a second file built the same
+way on its flux-calibrated spectrum at inject = 0.
 
 ## Metric definitions
 
@@ -92,4 +90,6 @@ $$\mathrm{RMS} = \sqrt{\langle \Delta^2 \rangle},\qquad \frac{\mathrm{RMS}}{\sqr
 
 where $N$ is the number of lines common (finite) across the inject grid.
 On the end-to-end pages the reported RV is the fiber average, so $N$ is one
-per trial and the bias is that average minus the injected velocity.
+per trial and the bias is that average minus the injected velocity. $\mu$ is
+the mean of that bias over the inject grid, in cm/s. $\sigma$ is the
+standard deviation of $\Delta$, in cm/s.
