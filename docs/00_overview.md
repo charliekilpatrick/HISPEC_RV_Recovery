@@ -24,9 +24,9 @@ Each path adds the next stage of the reduction and ends in `StellarRVPrimitive`.
 
 Each path is run twice on the same spectrum: once with the packaged
 depth-weighted delta line list, and once with a ccfopt line list. The
-native L2 and UTR paths use the ccfopt list built on the native L2
-spectrum at inject = 0. The rate-map path uses a separate ccfopt list
-rezeroed on its own flux-calibrated spectrum at inject = 0.
+native L2 path uses the ccfopt list built on the native L2 spectrum at
+inject = 0. The rate-map and UTR paths each use a separate ccfopt list
+rezeroed on that path's own spectrum at inject = 0.
 
 | Test | What runs | Relevant code |
 |------|-----------|----------------|
@@ -74,9 +74,10 @@ by that line's RV,
 $$\lambda' = \lambda \left(1 + \frac{\mathrm{RV}}{c}\right)$$
 
 The shift is repeated until the line's CCF is at 0. Lines that do not reach
-that zero are dropped. The kept lines stay deltas. The native L2 and UTR
-paths read this file. The rate-map path reads a second file built the same
-way on its flux-calibrated spectrum at inject = 0.
+that zero are dropped. The kept lines stay deltas. The native L2 path reads
+this file. The rate-map path reads a second file built the same way on its
+flux-calibrated spectrum at inject = 0. The UTR path reads a third file
+built the same way on its Stage 0-2 spectrum at inject = 0.
 
 ## Metric definitions
 
