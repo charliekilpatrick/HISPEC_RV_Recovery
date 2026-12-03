@@ -37,6 +37,10 @@ rezeroed on that path's own spectrum at inject = 0.
 The runner is `hispecdrp/simulations/e2e_line_list_rv.py`. These pages use
 the defaults below.
 
+[L0 and L1](e2e/04_l0_l1.md) is a separate test. It paints a PHOENIX spectrum
+through a rate map and through a direct L1 spectrum, then recovers each one
+with the intrinsic line mask and with the RV-bias-corrected mask.
+
 ## Defaults
 
 Unless a page says otherwise:
